@@ -1,0 +1,8 @@
+{
+  "name": "Remix MySpace",
+  "description": "Personalized 3D virtual study room, realistic torn-paper notes, interactive pinboard, and task workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

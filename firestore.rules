@@ -1,0 +1,304 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalNumberRange(data, field, minVal, maxVal) {
+      return !(field in data) || ((data[field] is int || data[field] is float) && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isValidStringList(data, field, maxItems) {
+      return !(field in data) || (
+        data[field] is list &&
+        data[field].size() <= maxItems &&
+        (data[field].size() == 0 || data[field][0] is string)
+      );
+    }
+
+    // --- Entity Validators ---
+    function isValidUserProfileCore(data, userId) {
+      return data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.onboardingDone is bool &&
+             data.roomTheme in ['MODERN', 'MINIMALIST', 'ANIME', 'GAMING', 'NATURE', 'LUXURY', 'DARK', 'CREATIVE', 'CUSTOM'] &&
+             data.lightingPreference in ['WARM', 'DAYLIGHT', 'NEON', 'DIM', 'GOLDEN_HOUR'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfileStrings(data) {
+      return data.get('email', '').size() <= 120 &&
+             data.get('favoriteHero', '').size() <= 100 &&
+             data.get('favoriteCharacter', '').size() <= 100 &&
+             data.get('favoriteColorHex', '').size() <= 12 &&
+             data.get('favoriteMovieOrSeries', '').size() <= 120 &&
+             data.get('hobbies', '').size() <= 240 &&
+             data.get('musicGenre', '').size() <= 80 &&
+             data.get('studyEnvironment', '').size() <= 80 &&
+             data.get('mainPurpose', '').size() <= 120 &&
+             data.get('notePreference', '').size() <= 120 &&
+             data.get('wallColorHex', '').size() <= 12 &&
+             data.get('ledColorHex', '').size() <= 12 &&
+             data.get('customPosterData', '').size() <= 400000 &&
+             data.get('customRefImageData', '').size() <= 400000 &&
+             data.get('decorations', []).size() <= 10;
+    }
+
+    function isValidUserProfileEnumsAndBounds(data) {
+      return data.get('wallTexture', 'SMOOTH') in ['SMOOTH', 'PLASTER', 'WOOD_PANEL', 'BRICK', 'CONCRETE'] &&
+             data.get('floorStyle', 'OAK_WOOD') in ['OAK_WOOD', 'WALNUT', 'MARBLE', 'CONCRETE', 'TATAMI'] &&
+             data.get('deskStyle', 'OAK_MODERN') in ['OAK_MODERN', 'STANDING', 'GAMING', 'DRAFTING', 'VINTAGE'] &&
+             data.get('chairStyle', 'ERGONOMIC_CREAM') in ['ERGONOMIC_CREAM', 'GAMING_PRO', 'LEATHER_EXEC', 'SCANDI_WOOD'] &&
+             data.get('bookshelfStyle', 'WALNUT_TALL') in ['WALNUT_TALL', 'FLOATING', 'INDUSTRIAL', 'WHITE_GRID'] &&
+             data.get('curtainStyle', 'SHEER_LINEN') in ['SHEER_LINEN', 'SAGE_VELVET', 'BLACKOUT', 'BLINDS'] &&
+             data.get('pinboardBackground', 'CORK') in ['CORK', 'LINEN', 'GRID_WHITE', 'SLATE_DARK', 'SAGE_FELT'] &&
+             data.get('posterStyle', 'MODERN') in ['MODERN', 'NATURE', 'CREATIVE', 'GAMING', 'ANIME', 'CUSTOM'] &&
+             data.get('ledEnabled', true) is bool &&
+             data.get('ceilingLightEnabled', true) is bool &&
+             data.get('deskOffsetX', 0.0) >= -1.5 && data.get('deskOffsetX', 0.0) <= 1.5 &&
+             data.get('deskOffsetZ', 0.0) >= -1.5 && data.get('deskOffsetZ', 0.0) <= 1.5 &&
+             data.get('chairOffsetX', 0.0) >= -1.5 && data.get('chairOffsetX', 0.0) <= 1.5 &&
+             data.get('plantOffsetX', 0.0) >= -1.5 && data.get('plantOffsetX', 0.0) <= 1.5 &&
+             data.get('plantOffsetZ', 0.0) >= -1.5 && data.get('plantOffsetZ', 0.0) <= 1.5 &&
+             data.get('bookshelfScale', 1.0) >= 0.7 && data.get('bookshelfScale', 1.0) <= 1.3 &&
+             data.get('plantScale', 1.0) >= 0.7 && data.get('plantScale', 1.0) <= 1.3 &&
+             data.get('deskScale', 1.0) >= 0.8 && data.get('deskScale', 1.0) <= 1.25 &&
+             data.get('cameraYaw', 0.0) >= -120.0 && data.get('cameraYaw', 0.0) <= 120.0 &&
+             data.get('cameraPitch', 0.0) >= -30.0 && data.get('cameraPitch', 0.0) <= 45.0 &&
+             data.get('cameraZoom', 1.0) >= 0.65 && data.get('cameraZoom', 1.0) <= 4.5 &&
+             data.get('studyStreakDays', 0) is int && data.get('studyStreakDays', 0) >= 0 && data.get('studyStreakDays', 0) <= 10000;
+    }
+
+    function isValidPaperNote(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() <= 160 &&
+             data.body is string && data.body.size() <= 6000 &&
+             data.paperType in ['WHITE_RULED', 'GRID', 'YELLOW_STICKY', 'BLUE_RULED', 'PLAIN_WHITE', 'TORN_NOTEBOOK', 'SMALL_STICKY', 'LARGE_RECT', 'CUSTOM'] &&
+             isOptionalString(data, 'paperColorHex', 12) &&
+             (!('tornEdgeStyle' in data) || data.tornEdgeStyle in ['NONE', 'TOP', 'BOTTOM', 'JAGGED', 'DECKLED']) &&
+             isOptionalBool(data, 'foldedCorner') &&
+             (!('fontStyle' in data) || data.fontStyle in ['HANDWRITTEN', 'SANS', 'SERIF', 'MONO']) &&
+             isOptionalNumberRange(data, 'fontSizeSp', 12.0, 22.0) &&
+             isValidStringList(data, 'highlights', 10) &&
+             (!('paperSize' in data) || data.paperSize in ['AUTO', 'SMALL', 'MEDIUM', 'LARGE']) &&
+             data.pinned is bool &&
+             data.archived is bool &&
+             data.trashed is bool &&
+             isOptionalNumberRange(data, 'pinX', 0.0, 1.0) &&
+             isOptionalNumberRange(data, 'pinY', 0.0, 1.0) &&
+             isOptionalNumberRange(data, 'pinScale', 0.65, 1.6) &&
+             isOptionalNumberRange(data, 'pinRotation', -18.0, 18.0) &&
+             (!('pinStyle' in data) || data.pinStyle in ['PUSHPIN', 'TACK', 'TAPE', 'CLIP']) &&
+             isOptionalString(data, 'pinColorHex', 12) &&
+             isOptionalNumberRange(data, 'imageScale', 0.5, 1.0) &&
+             isValidStringList(data, 'imagesBase64', 3) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidStudyTask(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+             isOptionalString(data, 'description', 1000) &&
+             (!('dueDateMillis' in data) || (data.dueDateMillis is int && data.dueDateMillis >= 0 && data.dueDateMillis <= 4102444800000)) &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH', 'URGENT'] &&
+             isOptionalString(data, 'category', 60) &&
+             data.status in ['PENDING', 'COMPLETED', 'TRASHED'] &&
+             (!('completedAtMillis' in data) || (data.completedAtMillis is int && data.completedAtMillis >= 0 && data.completedAtMillis <= 4102444800000)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidStudyResource(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             isOptionalString(data, 'subject', 80) &&
+             isOptionalString(data, 'notes', 2000) &&
+             data.resourceType in ['BOOK', 'PDF_REF', 'LINK', 'CHEAT_SHEET', 'VIDEO'] &&
+             isOptionalString(data, 'url', 500) &&
+             isOptionalString(data, 'colorHex', 12) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       request.resource.data.keys().hasAll(['userId', 'displayName', 'onboardingDone', 'roomTheme', 'lightingPreference', 'createdAt', 'updatedAt']) &&
+                       request.resource.data.keys().hasOnly([
+                         'userId', 'displayName', 'email', 'onboardingDone',
+                         'favoriteHero', 'favoriteCharacter', 'favoriteColorHex', 'favoriteMovieOrSeries',
+                         'hobbies', 'musicGenre', 'studyEnvironment', 'roomTheme', 'mainPurpose',
+                         'notePreference', 'decorations', 'lightingPreference',
+                         'wallColorHex', 'wallTexture', 'floorStyle', 'deskStyle', 'chairStyle',
+                         'bookshelfStyle', 'curtainStyle', 'ledColorHex', 'ledEnabled', 'ceilingLightEnabled',
+                         'pinboardBackground', 'posterStyle', 'customPosterData', 'customRefImageData',
+                         'deskOffsetX', 'deskOffsetZ', 'chairOffsetX', 'plantOffsetX', 'plantOffsetZ',
+                         'bookshelfScale', 'plantScale', 'deskScale',
+                         'cameraYaw', 'cameraPitch', 'cameraZoom', 'studyStreakDays',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfileCore(request.resource.data, userId) &&
+                       isValidUserProfileStrings(request.resource.data) &&
+                       isValidUserProfileEnumsAndBounds(request.resource.data);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       request.resource.data.userId == existing().userId &&
+                       request.resource.data.createdAt == existing().createdAt &&
+                       request.resource.data.diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'onboardingDone',
+                         'favoriteHero', 'favoriteCharacter', 'favoriteColorHex', 'favoriteMovieOrSeries',
+                         'hobbies', 'musicGenre', 'studyEnvironment', 'roomTheme', 'mainPurpose',
+                         'notePreference', 'decorations', 'lightingPreference',
+                         'wallColorHex', 'wallTexture', 'floorStyle', 'deskStyle', 'chairStyle',
+                         'bookshelfStyle', 'curtainStyle', 'ledColorHex', 'ledEnabled', 'ceilingLightEnabled',
+                         'pinboardBackground', 'posterStyle', 'customPosterData', 'customRefImageData',
+                         'deskOffsetX', 'deskOffsetZ', 'chairOffsetX', 'plantOffsetX', 'plantOffsetZ',
+                         'bookshelfScale', 'plantScale', 'deskScale',
+                         'cameraYaw', 'cameraPitch', 'cameraZoom', 'studyStreakDays',
+                         'updatedAt'
+                       ]) &&
+                       isValidUserProfileCore(request.resource.data, userId) &&
+                       isValidUserProfileStrings(request.resource.data) &&
+                       isValidUserProfileEnumsAndBounds(request.resource.data);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Paper Notes Subcollection ---
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'paperType', 'pinned', 'archived', 'trashed', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'body', 'paperType', 'paperColorHex', 'tornEdgeStyle',
+                           'foldedCorner', 'fontStyle', 'fontSizeSp', 'highlights', 'paperSize',
+                           'pinned', 'archived', 'trashed', 'pinX', 'pinY', 'pinScale', 'pinRotation',
+                           'pinStyle', 'pinColorHex', 'imageScale', 'imagesBase64',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPaperNote(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidPaperNote(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'body', 'paperType', 'paperColorHex', 'tornEdgeStyle',
+                           'foldedCorner', 'fontStyle', 'fontSizeSp', 'highlights', 'paperSize',
+                           'pinned', 'archived', 'trashed', 'pinX', 'pinY', 'pinScale', 'pinRotation',
+                           'pinStyle', 'pinColorHex', 'imageScale', 'imagesBase64', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      // --- Study Tasks Subcollection ---
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'priority', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'description', 'dueDateMillis', 'priority',
+                           'category', 'status', 'completedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudyTask(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidStudyTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'dueDateMillis', 'priority',
+                           'category', 'status', 'completedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // --- Bookshelf Study Resources Subcollection ---
+      match /resources/{resourceId} {
+        allow get: if isOwner(userId) && isValidId(resourceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(resourceId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'resourceType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'subject', 'notes', 'resourceType', 'url', 'colorHex',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudyResource(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(resourceId) &&
+                         isValidStudyResource(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'subject', 'notes', 'resourceType', 'url', 'colorHex', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(resourceId);
+      }
+    }
+  }
+}

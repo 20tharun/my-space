@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User personality onboarding preferences, 3D room customization, furniture placement, camera pose, and productivity metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID owning this study room." },
+        "displayName": { "type": "string", "description": "User display name." },
+        "email": { "type": "string", "description": "User email address (optional, PII isolated to owner)." },
+        "onboardingDone": { "type": "boolean", "description": "Whether personalized onboarding has been completed." },
+        "favoriteHero": { "type": "string", "description": "Favourite movie hero." },
+        "favoriteCharacter": { "type": "string", "description": "Favourite fictional character." },
+        "favoriteColorHex": { "type": "string", "description": "Favourite accent color hex." },
+        "favoriteMovieOrSeries": { "type": "string", "description": "Favourite movie or series." },
+        "hobbies": { "type": "string", "description": "User hobbies." },
+        "musicGenre": { "type": "string", "description": "Favourite music genre." },
+        "studyEnvironment": { "type": "string", "description": "Preferred study environment." },
+        "roomTheme": {
+          "type": "string",
+          "enum": ["MODERN", "MINIMALIST", "ANIME", "GAMING", "NATURE", "LUXURY", "DARK", "CREATIVE", "CUSTOM"]
+        },
+        "mainPurpose": { "type": "string", "description": "Primary purpose for using MySpace." },
+        "notePreference": { "type": "string", "description": "Preferred style of notes." },
+        "decorations": { "type": "array", "description": "Preferred room decorations (max 10)." },
+        "lightingPreference": {
+          "type": "string",
+          "enum": ["WARM", "DAYLIGHT", "NEON", "DIM", "GOLDEN_HOUR"]
+        },
+        "wallColorHex": { "type": "string" },
+        "wallTexture": {
+          "type": "string",
+          "enum": ["SMOOTH", "PLASTER", "WOOD_PANEL", "BRICK", "CONCRETE"]
+        },
+        "floorStyle": {
+          "type": "string",
+          "enum": ["OAK_WOOD", "WALNUT", "MARBLE", "CONCRETE", "TATAMI"]
+        },
+        "deskStyle": {
+          "type": "string",
+          "enum": ["OAK_MODERN", "STANDING", "GAMING", "DRAFTING", "VINTAGE"]
+        },
+        "chairStyle": {
+          "type": "string",
+          "enum": ["ERGONOMIC_CREAM", "GAMING_PRO", "LEATHER_EXEC", "SCANDI_WOOD"]
+        },
+        "bookshelfStyle": {
+          "type": "string",
+          "enum": ["WALNUT_TALL", "FLOATING", "INDUSTRIAL", "WHITE_GRID"]
+        },
+        "curtainStyle": {
+          "type": "string",
+          "enum": ["SHEER_LINEN", "SAGE_VELVET", "BLACKOUT", "BLINDS"]
+        },
+        "ledColorHex": { "type": "string" },
+        "ledEnabled": { "type": "boolean" },
+        "ceilingLightEnabled": { "type": "boolean" },
+        "pinboardBackground": {
+          "type": "string",
+          "enum": ["CORK", "LINEN", "GRID_WHITE", "SLATE_DARK", "SAGE_FELT"]
+        },
+        "posterStyle": {
+          "type": "string",
+          "enum": ["MODERN", "NATURE", "CREATIVE", "CUSTOM"]
+        },
+        "customPosterData": { "type": "string", "description": "Compressed base64 JPEG poster art." },
+        "customRefImageData": { "type": "string", "description": "Compressed base64 JPEG onboarding reference photo." },
+        "deskOffsetX": { "type": "number" },
+        "deskOffsetZ": { "type": "number" },
+        "chairOffsetX": { "type": "number" },
+        "plantOffsetX": { "type": "number" },
+        "plantOffsetZ": { "type": "number" },
+        "bookshelfScale": { "type": "number" },
+        "plantScale": { "type": "number" },
+        "deskScale": { "type": "number" },
+        "cameraYaw": { "type": "number" },
+        "cameraPitch": { "type": "number" },
+        "cameraZoom": { "type": "number" },
+        "studyStreakDays": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "onboardingDone", "roomTheme", "lightingPreference", "createdAt", "updatedAt"]
+    },
+    "PaperNote": {
+      "title": "PaperNote",
+      "description": "Physical torn-paper styled digital note with optional attached reference images and pinboard coordinates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "paperType": {
+          "type": "string",
+          "enum": ["WHITE_RULED", "GRID", "YELLOW_STICKY", "BLUE_RULED", "PLAIN_WHITE", "TORN_NOTEBOOK", "SMALL_STICKY", "LARGE_RECT", "CUSTOM"]
+        },
+        "paperColorHex": { "type": "string" },
+        "tornEdgeStyle": {
+          "type": "string",
+          "enum": ["NONE", "TOP", "BOTTOM", "JAGGED", "DECKLED"]
+        },
+        "foldedCorner": { "type": "boolean" },
+        "fontStyle": {
+          "type": "string",
+          "enum": ["HANDWRITTEN", "SANS", "SERIF", "MONO"]
+        },
+        "fontSizeSp": { "type": "number" },
+        "highlights": { "type": "array", "description": "Highlighted phrases (max 10)." },
+        "paperSize": {
+          "type": "string",
+          "enum": ["AUTO", "SMALL", "MEDIUM", "LARGE"]
+        },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "trashed": { "type": "boolean" },
+        "pinX": { "type": "number" },
+        "pinY": { "type": "number" },
+        "pinScale": { "type": "number" },
+        "pinRotation": { "type": "number" },
+        "pinStyle": {
+          "type": "string",
+          "enum": ["PUSHPIN", "TACK", "TAPE", "CLIP"]
+        },
+        "pinColorHex": { "type": "string" },
+        "imageScale": { "type": "number" },
+        "imagesBase64": { "type": "array", "description": "Compressed base64 JPEG attachments (max 3)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "body", "paperType", "pinned", "archived", "trashed", "createdAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Smart To-Do task supporting priority, category, due date, completion, and trash/restore lifecycle.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "dueDateMillis": { "type": "integer" },
+        "priority": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "URGENT"]
+        },
+        "category": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "COMPLETED", "TRASHED"]
+        },
+        "completedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "StudyResource": {
+      "title": "StudyResource",
+      "description": "Bookshelf study material, cheat sheet, PDF reference, or saved link.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "notes": { "type": "string" },
+        "resourceType": {
+          "type": "string",
+          "enum": ["BOOK", "PDF_REF", "LINK", "CHEAT_SHEET", "VIDEO"]
+        },
+        "url": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "resourceType", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private per-user profile, onboarding answers, and 3D study room configuration."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "PaperNote" },
+      "description": "User's private torn-paper digital notes and pinboard placement."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "StudyTask" },
+      "description": "User's private smart To-Do list tasks."
+    },
+    "/users/{userId}/resources/{resourceId}": {
+      "schema": { "$ref": "StudyResource" },
+      "description": "User's private bookshelf reference resources."
+    }
+  }
+}
